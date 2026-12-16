@@ -1,0 +1,78 @@
+# envguard
+
+Catch missing, unused, and leaked environment variables **before** they break your deploy.
+
+`.env` drift between laptops, CI, and hosting is a classic cause of "works on my machine". envguard scans your source for `process.env.X` / `import.meta.env.X`, compares it with your `.env.example`, and fails your CI if they disagree or a secret is committed.
+
+## Install
+
+```bash
+npm install --save-dev envguard
+# or run once
+npx envguard
+```
+
+## Usage
+
+```bash
+npx envguard                  # scan current directory
+npx envguard ./apps/web       # scan a specific directory
+npx envguard --example .env.sample
+npx envguard --json           # machine-readable output
+npx envguard --no-unused      # don't fail on unused variables
+```
+
+Example output:
+
+```
+✖ missing in .env.example: STRIPE_KEY
+✖ unused: OLD_FLAG
+✖ possible secret (AWS access key ID) at src/config.ts:4
+```
+
+Exit code is `1` if anything is found, `0` otherwise, so it drops straight into CI:
+
+```yaml
+- run: npx envguard
+```
+
+## What it checks
+
+| Check | Meaning |
+|---|---|
+| Missing | Variable used in code but absent from `.env.example` |
+| Unused | Variable in `.env.example` that no code reads |
+| Secrets | Likely API keys/tokens committed in source files |
+
+Scanned: `.js .jsx .ts .tsx .mjs .cjs .vue .svelte`. Ignored: `node_modules`, `.git`, `dist`, `build`, `.next`.
+
+## Programmatic API
+
+```ts
+import { check } from "envguard";
+const result = check("./my-project");
+console.log(result.missing, result.unused, result.secrets);
+```
+
+## Roadmap
+
+- [ ] `envguard.config.json` (ignore lists, custom example path, custom secret rules)
+- [ ] `.envignore` support
+- [ ] Destructured env access (`const { A } = process.env`)
+- [ ] Schema validation (required vs optional, types)
+- [ ] Generate TypeScript types for env vars
+- [ ] Official GitHub Action
+- [ ] Framework detectors (Vite `VITE_`, Next.js `NEXT_PUBLIC_`)
+- [ ] Netlify / Vercel config checks
+- [ ] Monorepo support
+- [ ] Plugin API
+
+See the [issues](../../issues) for starter tasks labelled `good first issue`.
+
+## Contributing
+
+Contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## License
+
+[MIT](LICENSE)
